@@ -47,8 +47,14 @@ const Departments = () => {
         if (response.ok) {
             fetchDepartments();
         } else {
-            const errorData = await response.json();
-            throw new Error(errorData.message || 'Failed to create');
+            let errorMsg = 'Failed to create department';
+            try {
+                const errorData = await response.json();
+                errorMsg = errorData.message || errorMsg;
+            } catch (e) {
+                // If the response isn't valid JSON, fallback to generic error.
+            }
+            throw new Error(errorMsg);
         }
     };
 
