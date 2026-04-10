@@ -68,13 +68,13 @@ const Academics = () => {
     };
 
     // Filter Logic
-    const students = users.filter(user => user.role === 'Student');
+    const students = users.filter(user => user.role?.toLowerCase() === 'student');
     const filteredStudents = students.filter(student => {
         const matchesDept = selectedDept === 'All' || student.department === selectedDept;
-        const matchesYear = selectedYear === 'All' || student.year === selectedYear;
-        const matchesSem = selectedSem === 'All' || student.semester === selectedSem;
-        const matchesSearch = student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            student.email.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesYear = selectedYear === 'All' || student.year?.toString() === selectedYear.toString();
+        const matchesSem = selectedSem === 'All' || student.semester?.toString() === selectedSem.toString();
+        const matchesSearch = (student.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (student.email || '').toLowerCase().includes(searchQuery.toLowerCase());
         return matchesDept && matchesYear && matchesSem && matchesSearch;
     });
 

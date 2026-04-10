@@ -16,6 +16,8 @@ const UsersPage = () => {
     const [roleFilter, setRoleFilter] = useState('all');
     const [departmentFilter, setDepartmentFilter] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 5;
 
     // Close menu when clicking outside
     const handleActionClick = (id) => {
@@ -45,6 +47,9 @@ const UsersPage = () => {
             (user.email || '').toLowerCase().includes(searchTerm.toLowerCase());
         return matchesRole && matchesDepartment && matchesSearch;
     }).map(user => ({ ...user, status: user.status || 'Active' })); // Mock status if missing
+
+    const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
+    const paginatedUsers = filteredUsers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
     const getRoleIcon = (role) => {
         switch (role?.toLowerCase()) {
@@ -187,7 +192,7 @@ const UsersPage = () => {
                         type="text"
                         placeholder="Search users..."
                         value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                         className="w-full pl-12 pr-4 py-3 rounded-xl bg-gray-50 border-none focus:ring-2 focus:ring-indigo-500/20 text-gray-900 placeholder-gray-400 font-medium transition-all"
                     />
                 </div>
@@ -199,7 +204,7 @@ const UsersPage = () => {
                     </div>
                     <select
                         value={roleFilter}
-                        onChange={(e) => setRoleFilter(e.target.value)}
+                        onChange={(e) => { setRoleFilter(e.target.value); setCurrentPage(1); }}
                         className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 focus:outline-none focus:border-indigo-500 hover:border-gray-300 transition-colors cursor-pointer"
                     >
                         <option value="all">All Roles</option>
@@ -209,7 +214,7 @@ const UsersPage = () => {
                     </select>
                     <select
                         value={departmentFilter}
-                        onChange={(e) => setDepartmentFilter(e.target.value)}
+                        onChange={(e) => { setDepartmentFilter(e.target.value); setCurrentPage(1); }}
                         className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 focus:outline-none focus:border-indigo-500 hover:border-gray-300 transition-colors cursor-pointer"
                     >
                         <option value="all">All Departments</option>
@@ -238,7 +243,7 @@ const UsersPage = () => {
                         </thead>
                         <tbody className="divide-y divide-gray-50">
                             <AnimatePresence>
-                                {filteredUsers.map((user, i) => (
+                                {paginatedUsers.map((user, i) => (
                                     <motion.tr
                                         key={user.id}
                                         initial={{ opacity: 0, y: 10 }}
@@ -299,11 +304,25 @@ const UsersPage = () => {
                 )}
             </div>
 
-            <div className="flex justify-between items-center text-sm text-gray-500 px-2">
-                <p>Showing {filteredUsers.length} results</p>
+            <div className="flex justify-between items-center text-sm text-gray-500 px-2 mt-4">
+                <p>
+                    Showing {filteredUsers.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, filteredUsers.length)} of {filteredUsers.length} results
+                </p>
                 <div className="flex gap-2">
-                    <button className="px-4 py-2 border border-gray-200 rounded-lg hover:bg-white transition-colors" disabled>Previous</button>
-                    <button className="px-4 py-2 border border-gray-200 rounded-lg hover:bg-white transition-colors bg-white shadow-sm">Next</button>
+                    <button 
+                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                        disabled={currentPage === 1}
+                        className={`px-4 py-2 border border-gray-200 rounded-lg transition-colors ${currentPage === 1 ? 'opacity-50 cursor-not-allowed bg-gray-50' : 'hover:bg-gray-50 bg-white shadow-sm'}`}
+                    >
+                        Previous
+                    </button>
+                    <button 
+                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                        disabled={currentPage === totalPages || totalPages === 0}
+                        className={`px-4 py-2 border border-gray-200 rounded-lg transition-colors ${currentPage === totalPages || totalPages === 0 ? 'opacity-50 cursor-not-allowed bg-gray-50' : 'hover:bg-gray-50 bg-white shadow-sm'}`}
+                    >
+                        Next
+                    </button>
                 </div>
             </div>
         </div>

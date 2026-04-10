@@ -1,19 +1,60 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Check, X, FileText, User } from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
 
 const RecentRequests = () => {
-    const [requests, setRequests] = useState([
-        { id: 1, user: 'Rahul Sharma', type: 'Bonafide Certificate', date: '2 mins ago', status: 'Pending' },
-        { id: 2, user: 'Priya Patel', type: 'Leave Application', date: '1 hour ago', status: 'Pending' },
-        { id: 3, user: 'Amit Kumar', type: 'ID Card Replacement', date: '3 hours ago', status: 'Pending' },
-        { id: 4, user: 'Sneha Gupta', type: 'Transcript Request', date: '5 hours ago', status: 'Pending' },
-    ]);
+    const [requests, setRequests] = useState([]);
 
-    const handleAction = (id, action) => {
+    useEffect(() => {
+        fetchRequests();
+    }, []);
+
+    const fetchRequests = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            // Fetch only pending requests for the dashboard
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/requests?status=Pending`, {
+                headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+            });
+            if (response.ok) {
+                const data = await response.json();
+                // Map the backend DB structure to match the component's UI structure
+                const formattedRequests = data.map(req => ({
+                    id: req.id,
+                    user: req.creator?.name || 'Unknown User',
+                    type: req.type || 'Request',
+                    date: req.createdAt ? formatDistanceToNow(new Date(req.createdAt), { addSuffix: true }) : 'Just now',
+                    status: req.status
+                }));
+                // Only take top 4 for the recent widget
+                setRequests(formattedRequests.slice(0, 4));
+            }
+        } catch (error) {
+            console.error('Error fetching recent requests:', error);
+        }
+    };
+
+    const handleAction = async (id, action) => {
         // Optimistic update
         setRequests(requests.filter(r => r.id !== id));
-        // API call would go here
-        console.log(`Request ${id} ${action}`);
+        
+        try {
+            const token = localStorage.getItem('token');
+            const newStatus = action === 'approved' ? 'Approved' : 'Rejected';
+            
+            await fetch(`${import.meta.env.VITE_API_URL}/api/requests/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+                },
+                body: JSON.stringify({ status: newStatus })
+            });
+        } catch (error) {
+            console.error(`Error updating request ${id}:`, error);
+            // Revert optimistic update on failure by re-fetching
+            fetchRequests();
+        }
     };
 
     return (

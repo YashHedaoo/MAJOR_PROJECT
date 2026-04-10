@@ -111,7 +111,7 @@ const QuickCreateModal = ({ isOpen, onClose, initialData }) => {
                             >
                                 <option value="">Select Teacher</option>
                                 {teachers.map(t => (
-                                    <option key={t.id} value={t.id}>{t.User?.name || t.name || 'Unknown'}</option>
+                                    <option key={t.id} value={t.teacherId || t.id}>{t.User?.name || t.name || 'Unknown'}</option>
                                 ))}
                             </select>
                         </div>

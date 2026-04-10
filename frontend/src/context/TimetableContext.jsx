@@ -35,7 +35,7 @@ export const TimetableProvider = ({ children }) => {
 
     // Fetch departments on mount
     useEffect(() => {
-        fetch(`${import.meta.env.VITE_API_URL}/api/timetable`, {
+        fetch(`${import.meta.env.VITE_API_URL}/api/departments`, {
             headers: getAuthHeaders()
         })
             .then(res => res.json())
@@ -53,7 +53,7 @@ export const TimetableProvider = ({ children }) => {
 
     // Fetch subjects
     useEffect(() => {
-        fetch(`${import.meta.env.VITE_API_URL}/api/timetable`, {
+        fetch(`${import.meta.env.VITE_API_URL}/api/subjects`, {
             headers: getAuthHeaders()
         })
             .then(res => res.json())
@@ -67,7 +67,7 @@ export const TimetableProvider = ({ children }) => {
     // Fetch teachers
     useEffect(() => {
         // Fetch from Teachers table (not Users) - includes user data
-        fetch(`${import.meta.env.VITE_API_URL}/api/timetable`, {
+        fetch(`${import.meta.env.VITE_API_URL}/api/users/teachers`, {
             headers: getAuthHeaders()
         })
             .then(res => res.json())

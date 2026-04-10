@@ -16,7 +16,7 @@ export const AttendanceProvider = ({ children }) => {
     // Fetch Classes (Departments)
     const fetchClasses = async () => {
         try {
-            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/attendance`, {
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/departments`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             const data = await response.json();
@@ -26,13 +26,21 @@ export const AttendanceProvider = ({ children }) => {
         }
     };
 
-    // Fetch Subjects (Static list or from DB)
+    // Fetch Subjects (From DB)
     const fetchSubjects = async () => {
-        const defaultSubjects = [
-            'Mathematics', 'Physics', 'Computer Science',
-            'Software Engineering', 'Database Systems', 'Networks'
-        ];
-        setSubjects(defaultSubjects);
+        try {
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/subjects`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (response.ok) {
+                const data = await response.json();
+                setSubjects(data.map(d => d.name) || []);
+            } else {
+                setSubjects([]);
+            }
+        } catch (error) {
+            console.error('Error fetching subjects:', error);
+        }
     };
 
     // Fetch Attendance Records

@@ -17,10 +17,67 @@ const StudentDashboard = () => {
     const { notices, fetchNotices } = useNotices();
     const { stats, fetchStats } = useAttendance();
 
+    const [todaySchedule, setTodaySchedule] = useState([]);
+
     useEffect(() => {
         fetchNotices('Student');
-        if (user?.id) fetchStats(user.id);
+        if (user?.id) {
+            fetchStats(user.id);
+            fetchTodaySchedule();
+        }
     }, [user]);
+
+    const fetchTodaySchedule = async () => {
+        if (!user || user.role.toLowerCase() !== 'student') return;
+        
+        try {
+            const token = localStorage.getItem('token');
+            const headers = { 'Authorization': `Bearer ${token}` };
+
+            // 1. Fetch departments to resolve user.department name to UUID
+            const depResponse = await fetch(`${import.meta.env.VITE_API_URL}/api/departments`, { headers });
+            const departments = await depResponse.json();
+            const matchingDept = departments.find(d => 
+                d.name.toLowerCase() === (user.department || '').toLowerCase()
+            );
+
+            if (!matchingDept) {
+                console.warn("Student department not found in DB.");
+                return;
+            }
+
+            // 2. Fetch timetable slots for strictly today's day, this year, this semester
+            const todayStr = new Date().toLocaleDateString('en-US', { weekday: 'long' }); // 'Monday'
+            const queryParams = new URLSearchParams({
+                departmentId: matchingDept.id,
+                year: user.year || 1,
+                semester: user.semester || 1,
+                day: todayStr
+            });
+
+            const timeResponse = await fetch(`${import.meta.env.VITE_API_URL}/api/timetable?${queryParams}`, { headers });
+            const slots = await timeResponse.json();
+
+            // 3. Transform to UI format
+            const formattedSlots = slots.map((slot, idx) => {
+                // simple check to mark passing time slots vs upcoming vs now
+                // just default to 'Pending' for UI purposes
+                return {
+                    id: slot.id,
+                    time: `${slot.startTime} - ${slot.endTime}`,
+                    subject: slot.subject?.name || 'Unknown Subject',
+                    type: slot.type || 'Lecture',
+                    room: slot.room || 'TBD',
+                    status: idx === 0 ? "Upcoming" : "Pending"
+                };
+            });
+
+            setTodaySchedule(formattedSlots);
+
+        } catch (error) {
+            console.error('Failed to fetch today schedule:', error);
+        }
+    };
 
     // Use authorized user data
     const studentInfo = {
@@ -52,11 +109,7 @@ const StudentDashboard = () => {
         { label: "Next Exam", value: "12 Days", subtext: "Data Structures", icon: Calendar, color: "text-purple-600", bg: "bg-purple-50", border: "border-purple-100" },
     ];
 
-    const todaySchedule = [
-        { id: 1, time: "09:00 AM", subject: "Compiler Design", type: "Lecture", room: "LT-2", status: "Upcoming" },
-        { id: 2, time: "11:00 AM", subject: "Web Technologies", type: "Lab", room: "Lab-4", status: "Pending" },
-        { id: 3, time: "02:00 PM", subject: "AI & ML", type: "Lecture", room: "LT-1", status: "Pending" },
-    ];
+    // [Live Database Connection replaces mock todaySchedule payload here]
 
     // Filter notices for display (Take top 3)
     const displayNotices = notices.slice(0, 3);
@@ -85,47 +138,51 @@ const StudentDashboard = () => {
             </div>
 
             <div className="relative space-y-0 before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:ml-5 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-indigo-600 before:via-gray-200 before:to-transparent">
-                {todaySchedule.map((cls, index) => {
-                    const isNext = index === 0;
-                    return (
-                        <motion.div
-                            key={cls.id}
-                            initial={{ opacity: 0, x: -20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: 0.3 + (index * 0.1) }}
-                            className="relative flex items-start group mb-8 pl-12"
-                        >
-                            {/* Timeline Dot */}
-                            <div className={`absolute left-0 top-1 flex items-center justify-center w-10 h-10 rounded-full border-4 shrink-0 transition-all ${isNext ? 'bg-indigo-600 border-indigo-100 scale-110 shadow-lg shadow-indigo-200' : 'bg-white border-gray-200'
-                                }`}>
-                                {isNext ? (
-                                    <Clock size={16} className="text-white animate-pulse" />
-                                ) : (
-                                    <div className="w-2 h-2 bg-gray-300 rounded-full" />
-                                )}
-                            </div>
-
-                            {/* Content Card */}
-                            <div className={`w-full p-5 rounded-2xl border transition-all ${isNext
-                                ? 'bg-indigo-50/50 border-indigo-100 shadow-sm'
-                                : 'bg-white border-gray-100 hover:border-gray-200 hover:shadow-sm'
-                                }`}>
-                                <div className="flex justify-between items-start mb-2">
-                                    <span className={`text-xs font-bold uppercase tracking-wider ${isNext ? 'text-indigo-700' : 'text-gray-400'}`}>
-                                        {cls.time}
-                                    </span>
-                                    {isNext && <span className="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-full">NOW</span>}
+                {todaySchedule.length === 0 ? (
+                    <div className="pl-12 py-8 text-gray-500 font-medium">No classes scheduled for today! 🎉</div>
+                ) : (
+                    todaySchedule.map((cls, index) => {
+                        const isNext = index === 0;
+                        return (
+                            <motion.div
+                                key={cls.id}
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: 0.3 + (index * 0.1) }}
+                                className="relative flex items-start group mb-8 pl-12"
+                            >
+                                {/* Timeline Dot */}
+                                <div className={`absolute left-0 top-1 flex items-center justify-center w-10 h-10 rounded-full border-4 shrink-0 transition-all ${isNext ? 'bg-indigo-600 border-indigo-100 scale-110 shadow-lg shadow-indigo-200' : 'bg-white border-gray-200'
+                                    }`}>
+                                    {isNext ? (
+                                        <Clock size={16} className="text-white animate-pulse" />
+                                    ) : (
+                                        <div className="w-2 h-2 bg-gray-300 rounded-full" />
+                                    )}
                                 </div>
 
-                                <h4 className="font-bold text-gray-900 text-lg mb-1">{cls.subject}</h4>
-                                <div className="flex items-center gap-4 text-sm text-gray-500">
-                                    <span className="flex items-center gap-1"><User size={14} /> {cls.type}</span>
-                                    <span className="flex items-center gap-1"><LogOut size={14} className="rotate-90" /> {cls.room}</span>
+                                {/* Content Card */}
+                                <div className={`w-full p-5 rounded-2xl border transition-all ${isNext
+                                    ? 'bg-indigo-50/50 border-indigo-100 shadow-sm'
+                                    : 'bg-white border-gray-100 hover:border-gray-200 hover:shadow-sm'
+                                    }`}>
+                                    <div className="flex justify-between items-start mb-2">
+                                        <span className={`text-xs font-bold uppercase tracking-wider ${isNext ? 'text-indigo-700' : 'text-gray-400'}`}>
+                                            {cls.time}
+                                        </span>
+                                        {isNext && <span className="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-full">NOW</span>}
+                                    </div>
+
+                                    <h4 className="font-bold text-gray-900 text-lg mb-1">{cls.subject}</h4>
+                                    <div className="flex items-center gap-4 text-sm text-gray-500">
+                                        <span className="flex items-center gap-1"><User size={14} /> {cls.type}</span>
+                                        <span className="flex items-center gap-1"><LogOut size={14} className="rotate-90" /> {cls.room}</span>
+                                    </div>
                                 </div>
-                            </div>
-                        </motion.div>
-                    );
-                })}
+                            </motion.div>
+                        );
+                    })
+                )}
             </div>
         </motion.div>
     );
