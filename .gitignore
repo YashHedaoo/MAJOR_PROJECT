@@ -22,3 +22,4 @@ postgres_data/
 # IDE files
 .vscode/
 .idea/
+.module/
